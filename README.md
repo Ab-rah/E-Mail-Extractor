@@ -1,77 +1,76 @@
+# Gmail Attachment Extractor
 
-# Email Accessor and Processor
+A Python RPA script that connects to Gmail over IMAP (SSL), finds unread emails in a date range whose subject matches configured keywords, downloads their attachments to a local folder, labels processed messages in Gmail so they are not handled twice, and writes an audit log of what was processed or skipped.
 
-This Python script enables automated access to Gmail using IMAP, fetches specific emailsand download its attachments based on criteria, processes attachments, and logs actions to a file.
+> **Status:** Early workplace automation script (2024), written for one specific recurring email workflow. The approach generalises, but the keywords, dates, and file paths in the committed script are specific to that original use and must be changed before reuse.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[config.yml<br/>mailbox credentials] --> B[MF-email-scrapper.py]
+    B --> C[Gmail IMAP<br/>SSL login]
+    C --> D[Search UNSEEN<br/>in date range]
+    D --> E{Subject matches<br/>keywords?}
+    E -- No --> F[Log: skipped]
+    E -- Yes --> G{Already labelled<br/>ProcessedByBOT?}
+    G -- Yes --> F
+    G -- No --> H[Download attachments<br/>sanitised filenames]
+    H --> I[Apply Gmail label<br/>ProcessedByBOT]
+    I --> J[Audit log file]
+```
 
 ## Features
 
-- **IMAP Access**: Connects to Gmail's IMAP server securely using SSL.
-- **Email Search**: Searches for unread emails within a specified date range and matching specific subject keywords.
-- **Attachment Processing**: Downloads attachments from matching emails to a specified directory after sanitizing filenames.
-- **Logging**: Logs processing actions and skip reasons to a log file for audit and debugging purposes.
+- Secure IMAP connection to Gmail (`imaplib.IMAP4_SSL`) with credentials read from a local YAML config file — no credentials are stored in the script itself
+- Searches unread mail within a configurable date window using `BODY.PEEK[]`, so fetching does not mark messages as read
+- Filters by subject keywords (case-insensitive)
+- Downloads attachments with filenames sanitised against invalid filesystem characters
+- Idempotency via a Gmail label (`ProcessedByBOT`): already-processed messages are skipped on later runs
+- Structured audit logging of processed and skipped messages with reasons
 
-## Requirements
+## Tech stack
 
-- Python 3.6 or higher
-- `imaplib`, `email`, `os`, `yaml`, `datetime`, `re`, `logging` (standard libraries)
+- Python 3 standard library: `imaplib`, `email`, `re`, `logging`, `datetime`
+- PyYAML for configuration
 
-## Installation
+## Setup
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/yourusername/email-accessor.git
-   cd email-accessor
-   ```
+```bash
+pip install pyyaml
+```
 
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. Set up configuration:
-   - Rename `config.yml.example` to `config.yml`.
-   - Edit `config.yml` with your Gmail account credentials (`user` and `password`).
-
-## Configuration
-
-Ensure the `config.yml` file is properly configured with your Gmail account credentials:
+Create a `config.yml` next to the script (it is intentionally not in the repository — never commit it):
 
 ```yaml
 email:
-  user: your-email@gmail.com
-  password: your-password
+  user: "you@example.com"
+  password: "your-app-password"
 ```
+
+Use a Gmail app password (with 2-Step Verification enabled) rather than your account password.
+
+Then edit the script's configuration values for your environment: the log file path, the attachment output folder (both are machine-specific absolute paths in the committed version), the subject keywords, and the search start date.
 
 ## Usage
 
-Run the script `email_processor.py`:
-
 ```bash
-python email_processor.py
+python MF-email-scrapper.py
 ```
 
-### Script Workflow
+Matching attachments are saved to the configured folder, processed messages receive the `ProcessedByBOT` label, and a summary is written to the log file.
 
-1. **Login**: Connects to Gmail IMAP server securely.
-2. **Fetch Emails**: Retrieves unread emails within the specified date range and matching subject keywords.
-3. **Process Emails**:
-   - Checks each email for attachments.
-   - Downloads attachments to a specified directory (`attachments/`).
-   - Logs processing actions (`ICI-Primary-Layout.log`).
-   - Marks processed emails with a label `ProcessedByBOT` to avoid re-processing.
+## Project structure
 
-4. **Logout**: Closes the IMAP connection.
+```text
+.
+├── MF-email-scrapper.py   # IMAP search, filtering, attachment download, labelling
+└── README.md
+```
 
-### Logging
+## Limitations / next steps
 
-All actions, including successful attachment downloads and skipped emails, are logged to `EMAILSCRAPPER.log` for review.
-
-### Notes
-
-- Ensure that your Gmail account allows access via less secure apps or generates an app-specific password if two-factor authentication is enabled.
-- Modify `subject_keywords` in `email_processor.py` to match your specific email subject criteria.
-
-## License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
+- Paths, keywords, and the start date are hard-coded; externalising them into the YAML config would make the script reusable.
+- No `requirements.txt` or example config file is committed yet.
+- The log records message subjects and senders — treat log files as sensitive and keep them out of version control.
+- Attachment filenames can collide and overwrite earlier downloads; there is no deduplication beyond the Gmail label.
