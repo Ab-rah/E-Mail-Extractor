@@ -6,33 +6,23 @@ A Python RPA script that connects to Gmail over IMAP (SSL), finds unread emails 
 
 [Project guide and source map](./project.md)
 
+## Implementation notes
+
+The mailbox search and processing label decide eligibility. Filename sanitisation protects the local naming step. Saving an attachment and applying its label can succeed independently, so a retry needs a duplicate-file check.
+
+[Inspect MF-email-scrapper.py](./MF-email-scrapper.py)
+
 ## How it works
 
-```mermaid
-flowchart TD
-    A[config.yml<br/>mailbox credentials] --> B[MF-email-scrapper.py]
-    B --> C[Gmail IMAP<br/>SSL login]
-    C --> D[Search UNSEEN<br/>in date range]
-    D --> E{Subject matches<br/>keywords?}
-    E -- No --> F[Log: skipped]
-    E -- Yes --> G{Already labelled<br/>ProcessedByBOT?}
-    G -- Yes --> F
-    G -- No --> H[Download attachments<br/>sanitised filenames]
-    H --> I[Apply Gmail label<br/>ProcessedByBOT]
-    I --> J[Audit log file]
-```
+![E-Mail-Extractor — How it works](docs/diagrams/readme-1.png)
+
+[Open full-size diagram](docs/diagrams/readme-1.png) · [Mermaid source](docs/diagrams/readme-1.mmd)
 
 ## Workflow and verification
 
-```mermaid
-flowchart TD
-    A(["Search unread messages by date"]) --> B["Check the subject and bot label"]
-    B --> C{"New keyword match?"}
-    C -->|Yes| D["Save attachments and label the message"]
-    C -->|No| E["Log the skipped message"]
-    style A fill:#164e63,color:#fff,stroke:#0891b2
-    style C fill:#fef3c7,color:#78350f,stroke:#b45309
-```
+![E-Mail-Extractor — Workflow and verification](docs/diagrams/readme-2.png)
+
+[Open full-size diagram](docs/diagrams/readme-2.png) · [Mermaid source](docs/diagrams/readme-2.mmd)
 
 **Suggested check** — Use a test mailbox with matching, unrelated and already processed messages. Run twice and compare file counts. Include repeated filenames and check the audit log before using a live mailbox.
 
@@ -93,10 +83,6 @@ Matching attachments are saved to the configured folder, processed messages rece
 
 ## Component architecture
 
-```mermaid
-flowchart TD
-    A["Mailbox settings"] --> B["Python IMAP client"]
-    B --> C["Gmail messages and labels"]
-    B --> D["Local attachments and logs"]
-    style B fill:#164e63,color:#fff,stroke:#0891b2
-```
+![E-Mail-Extractor — Component architecture](docs/diagrams/readme-3.png)
+
+[Open full-size diagram](docs/diagrams/readme-3.png) · [Mermaid source](docs/diagrams/readme-3.mmd)

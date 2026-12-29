@@ -1,0 +1,7 @@
+flowchart TD
+    A(["Search unread messages by date"]) --> B["Check the subject and bot label"]
+    B --> C{"New keyword match?"}
+    C -->|Yes| D["Save attachments and label the message"]
+    C -->|No| E["Log the skipped message"]
+    style A fill:#164e63,color:#fff,stroke:#0891b2
+    style C fill:#fef3c7,color:#78350f,stroke:#b45309

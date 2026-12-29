@@ -1,0 +1,11 @@
+flowchart TD
+    A[config.yml<br/>mailbox credentials] --> B[MF-email-scrapper.py]
+    B --> C[Gmail IMAP<br/>SSL login]
+    C --> D[Search UNSEEN<br/>in date range]
+    D --> E{Subject matches<br/>keywords?}
+    E -- No --> F[Log: skipped]
+    E -- Yes --> G{Already labelled<br/>ProcessedByBOT?}
+    G -- Yes --> F
+    G -- No --> H[Download attachments<br/>sanitised filenames]
+    H --> I[Apply Gmail label<br/>ProcessedByBOT]
+    I --> J[Audit log file]
